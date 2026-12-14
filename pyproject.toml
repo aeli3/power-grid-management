@@ -1,0 +1,69 @@
+[project]
+name = "power-grid-management"
+version = "0.1.0"
+description = "Priority-based power grid capacity allocation and management system"
+readme = "README.md"
+authors = [
+    { name = "aeli3", email = "ali.aarbaj@hotmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.168.1",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.57.0",
+]
+
+[project.scripts]
+power-grid-management = "power_grid_management:main"
+
+[build-system]
+requires = ["uv_build>=0.8.23,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+    "testcontainers[postgres]>=4.15.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",    # Style errors
+    "F",    # Pyflakes
+    "I",    # Import sorting
+    "B",    # Bugbear
+    "UP",   # Modern Python syntax
+    "SIM",  # Simplifications
+    "RUF",  # Ruff-specific rules
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: tests requiring external services",
+]
+
+[tool.coverage.run]
+source = ["power_grid_management"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
