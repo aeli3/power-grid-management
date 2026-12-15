@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from power_grid_management.services.allocation import (
+from power_grid_management.services.capacity_allocation import (
     AllocationStatus,
     ConsumerDemand,
     PartialAllocationStrategy,

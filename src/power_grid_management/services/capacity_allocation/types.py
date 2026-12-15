@@ -3,6 +3,9 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 
+type CapacityBySourceMW = Mapping[str, Decimal]
+type AllocationResult = dict[int, dict[str, Decimal]]
+
 
 class AllocationStatus(StrEnum):
     UNALLOCATED = "unallocated"
@@ -14,8 +17,8 @@ class AllocationStatus(StrEnum):
 class ConsumerDemand:
     consumer_id: int
     priority: int
-    requirements: Mapping[str, Decimal]
-    allocations: Mapping[str, Decimal] = field(default_factory=dict)
+    requirements: CapacityBySourceMW
+    allocations: CapacityBySourceMW = field(default_factory=dict)
 
     @property
     def allocation_status(self) -> AllocationStatus:

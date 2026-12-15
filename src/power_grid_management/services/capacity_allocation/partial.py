@@ -1,17 +1,17 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from decimal import Decimal
 
-from .types import ConsumerDemand
+from .types import AllocationResult, CapacityBySourceMW, ConsumerDemand
 
 
 class PartialAllocationStrategy:
     def allocate(
         self,
         consumers: Sequence[ConsumerDemand],
-        available_capacity: Mapping[str, Decimal],
-    ) -> dict[int, dict[str, Decimal]]:
+        available_capacity: CapacityBySourceMW,
+    ) -> AllocationResult:
         remaining_capacity = dict(available_capacity)
-        new_allocations: dict[int, dict[str, Decimal]] = {}
+        new_allocations: AllocationResult = {}
 
         ordered_consumers = sorted(consumers, key=lambda c: (c.priority, c.consumer_id))
 

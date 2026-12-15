@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from power_grid_management.schemas.import_data import (
-    ConsumerInput,
-    ConsumersInput,
+from power_grid_management.schemas.grid_import import (
+    PowerConsumerInput,
+    PowerConsumersInput,
     PowerRequirementInput,
     PowerSourceInput,
     PowerSourcesInput,
@@ -88,7 +88,7 @@ def test_parse_power_sources(valid_source: dict[str, object]) -> None:
 def test_parse_consumers(valid_consumer: dict[str, object]) -> None:
     data = json.dumps({"consumers": [valid_consumer]})
 
-    parsed = ConsumersInput.model_validate_json(data)
+    parsed = PowerConsumersInput.model_validate_json(data)
 
     assert len(parsed.consumers) == 1
 
@@ -195,7 +195,7 @@ def test_reject_invalid_priority_levels(
     valid_consumer["priority"] = priority
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "greater_than_equal",
         ("priority",),
@@ -210,7 +210,7 @@ def test_reject_invalid_priority_types(
     valid_consumer["priority"] = priority
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "int_type",
         ("priority",),
@@ -228,7 +228,7 @@ def test_reject_empty_consumer_name(
     valid_consumer["name"] = name
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "string_too_short",
         ("name",),
@@ -276,7 +276,7 @@ def test_reject_missing_consumer_fields(
     del valid_consumer[field]
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "missing",
         (field,),
@@ -320,7 +320,7 @@ def test_reject_unknown_consumer_field(
     valid_consumer["unknownField"] = "unexpected"
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "extra_forbidden",
         ("unknownField",),
@@ -365,7 +365,7 @@ def test_reject_consumers_with_no_required_power(
     valid_consumer["requiredPower"] = []
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "too_short",
         ("requiredPower",),
@@ -400,7 +400,7 @@ def test_reject_duplicate_source_requirements_within_consumer(
     ]
 
     assert_validation_error(
-        ConsumerInput,
+        PowerConsumerInput,
         valid_consumer,
         "value_error",
         (),
@@ -418,7 +418,7 @@ def test_accept_consumers_with_equal_priority(
         ]
     }
 
-    parsed = ConsumersInput.model_validate(data)
+    parsed = PowerConsumersInput.model_validate(data)
 
     assert len(parsed.consumers) == 2
     assert parsed.consumers[0].priority == parsed.consumers[1].priority
@@ -434,14 +434,16 @@ def test_current_sources_file_is_valid() -> None:
 
 def test_current_consumers_file_is_valid() -> None:
     """Validation raises an exception if the input file is invalid."""
-    ConsumersInput.model_validate_json((DATA_DIR / "consumers.json").read_text(encoding="utf-8"))
+    PowerConsumersInput.model_validate_json(
+        (DATA_DIR / "consumers.json").read_text(encoding="utf-8")
+    )
 
 
 def test_current_data_source_references_are_valid() -> None:
     sources = PowerSourcesInput.model_validate_json(
         (DATA_DIR / "sources.json").read_text(encoding="utf-8")
     )
-    consumers = ConsumersInput.model_validate_json(
+    consumers = PowerConsumersInput.model_validate_json(
         (DATA_DIR / "consumers.json").read_text(encoding="utf-8")
     )
 
