@@ -3,28 +3,30 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-PositiveCapacityMW = Annotated[Decimal, Field(gt=0, allow_inf_nan=False)]
+PositiveCapacityMW = Annotated[
+    Decimal, Field(gt=0, allow_inf_nan=False, max_digits=18, decimal_places=6)
+]
 
 
-class GridImportModel(BaseModel):
+class GridDataInput(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True,
     )
 
 
-class PowerSourceInput(GridImportModel):
+class PowerSourceInput(GridDataInput):
     id: str
     name: str = Field(min_length=1)
     total_capacity_mw: PositiveCapacityMW = Field(alias="capacity")
 
 
-class PowerRequirementInput(GridImportModel):
+class PowerRequirementInput(GridDataInput):
     source_id: str = Field(alias="sourceId")
     required_capacity_mw: PositiveCapacityMW = Field(alias="capacity")
 
 
-class PowerConsumerInput(GridImportModel):
+class PowerConsumerInput(GridDataInput):
     name: str = Field(min_length=1)
     priority: int = Field(ge=1, strict=True)
     required_power: list[PowerRequirementInput] = Field(alias="requiredPower", min_length=1)
@@ -36,7 +38,7 @@ class PowerConsumerInput(GridImportModel):
         return self
 
 
-class PowerSourcesInput(GridImportModel):
+class PowerSourcesInput(GridDataInput):
     sources: list[PowerSourceInput]
 
     @model_validator(mode="after")
@@ -46,5 +48,5 @@ class PowerSourcesInput(GridImportModel):
         return self
 
 
-class PowerConsumersInput(GridImportModel):
+class PowerConsumersInput(GridDataInput):
     consumers: list[PowerConsumerInput]

@@ -5,13 +5,14 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from power_grid_management.schemas.grid_import import (
+from power_grid_management.schemas.import_grid_data import (
     PowerConsumerInput,
     PowerConsumersInput,
     PowerRequirementInput,
     PowerSourceInput,
     PowerSourcesInput,
 )
+from power_grid_management.services.import_grid_data import validate_source_references
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
@@ -447,15 +448,4 @@ def test_current_data_source_references_are_valid() -> None:
         (DATA_DIR / "consumers.json").read_text(encoding="utf-8")
     )
 
-    source_ids = {source.id for source in sources.sources}
-
-    unknown_source_ids = {
-        requirement.source_id
-        for consumer in consumers.consumers
-        for requirement in consumer.required_power
-        if requirement.source_id not in source_ids
-    }
-
-    assert not unknown_source_ids, (
-        f"Consumers reference unknown power sources: {unknown_source_ids}"
-    )
+    validate_source_references(sources, consumers)
