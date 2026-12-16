@@ -1,17 +1,15 @@
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from threading import Barrier
 from unittest.mock import Mock
 
 import pytest
-from sqlalchemy import delete
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from power_grid_management.database import make_session_factory
-from power_grid_management.models import PowerAllocation, PowerConsumer, PowerSource
+from power_grid_management.models import PowerAllocation, PowerSource
 from power_grid_management.repositories.power_sources import lock_sources
 from power_grid_management.services.capacity_allocation import (
     PartialAllocationStrategy,
@@ -21,50 +19,6 @@ from power_grid_management.services.exceptions import ConsumerNotFoundError
 from power_grid_management.services.grid import GridService
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def grid_service(engine: Engine) -> Iterator[GridService]:
-    session_factory = make_session_factory(engine)
-
-    with session_factory.begin() as session:
-        session.add(
-            PowerSource(
-                id="1",
-                name="Solar Farm",
-                total_capacity_mw=Decimal(150),
-            )
-        )
-
-        session.flush()
-
-        for consumer_id, name, priority, demand in [
-            (1, "Hospital", 1, 100),
-            (2, "Residential", 2, 80),
-            (3, "Factory", 3, 150),
-            (4, "School", 2, 90),
-        ]:
-            session.add(
-                PowerConsumer(
-                    id=consumer_id,
-                    name=name,
-                    priority=priority,
-                    allocations=[
-                        PowerAllocation(source_id="1", required_capacity_mw=Decimal(demand))
-                    ],
-                )
-            )
-
-    try:
-        yield GridService(
-            session_factory,
-            PartialAllocationStrategy(),
-        )
-    finally:
-        with session_factory.begin() as session:
-            session.execute(delete(PowerAllocation))
-            session.execute(delete(PowerConsumer))
-            session.execute(delete(PowerSource))
 
 
 def test_deactivation_redistributes_capacity(

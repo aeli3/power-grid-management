@@ -50,6 +50,7 @@ select = [
 ]
 
 [tool.mypy]
+plugins = ["pydantic.mypy"]
 python_version = "3.13"
 strict = true
 files = ["src"]

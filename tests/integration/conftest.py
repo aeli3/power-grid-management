@@ -1,13 +1,18 @@
 from collections.abc import Iterator
+from decimal import Decimal
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import delete
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
 
-from power_grid_management.database import make_engine
+from power_grid_management.database import make_engine, make_session_factory
+from power_grid_management.models import PowerAllocation, PowerConsumer, PowerSource
+from power_grid_management.services.capacity_allocation import PartialAllocationStrategy
+from power_grid_management.services.grid import GridService
 
 
 @pytest.fixture(scope="module")
@@ -37,3 +42,47 @@ def session(engine: Engine) -> Iterator[Session]:
             yield session
         finally:
             session.rollback()
+
+
+@pytest.fixture
+def grid_service(engine: Engine) -> Iterator[GridService]:
+    session_factory = make_session_factory(engine)
+
+    with session_factory.begin() as session:
+        session.add(
+            PowerSource(
+                id="1",
+                name="Solar Farm",
+                total_capacity_mw=Decimal(150),
+            )
+        )
+
+        session.flush()
+
+        for consumer_id, name, priority, demand in [
+            (1, "Hospital", 1, 100),
+            (2, "Residential", 2, 80),
+            (3, "Factory", 3, 150),
+            (4, "School", 2, 90),
+        ]:
+            session.add(
+                PowerConsumer(
+                    id=consumer_id,
+                    name=name,
+                    priority=priority,
+                    allocations=[
+                        PowerAllocation(source_id="1", required_capacity_mw=Decimal(demand))
+                    ],
+                )
+            )
+
+    try:
+        yield GridService(
+            session_factory,
+            PartialAllocationStrategy(),
+        )
+    finally:
+        with session_factory.begin() as session:
+            session.execute(delete(PowerAllocation))
+            session.execute(delete(PowerConsumer))
+            session.execute(delete(PowerSource))
