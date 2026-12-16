@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.exc import DBAPIError, OperationalError, TimeoutError
 
 from power_grid_management.config import Settings
@@ -45,6 +45,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(power_consumers.router, prefix="/api/v1")
     app.include_router(power_sources.router, prefix="/api/v1")
     app.include_router(health.router)
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse(url="/docs")
 
     @app.exception_handler(ConsumerNotFoundError)
     async def handle_consumer_not_found(

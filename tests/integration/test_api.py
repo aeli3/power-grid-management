@@ -162,3 +162,11 @@ def test_lock_timeout_returns_503_and_allows_retry(client: TestClient, session: 
     retry = client.put(url)
     assert retry.status_code == 200
     assert retry.json()["is_active"] is True
+
+
+def test_root_redirects_to_swagger(client: TestClient) -> None:
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"
+    assert client.get("/docs").status_code == 200
+    assert "/" not in client.get("/openapi.json").json()["paths"]
