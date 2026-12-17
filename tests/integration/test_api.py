@@ -20,10 +20,35 @@ def client(
     engine: Engine,
     grid_service: GridService,
 ) -> Iterator[TestClient]:
-    settings = Settings(database_url=engine.url.render_as_string(hide_password=False))
+    settings = Settings(
+        database_url=engine.url.render_as_string(hide_password=False), allocation_strategy="partial"
+    )
 
     with TestClient(create_app(settings)) as client:
         yield client
+
+
+@pytest.mark.usefixtures("grid_service")
+def test_all_or_nothing_retries_waiting_consumer_on_release(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOCATION_STRATEGY", "all_or_nothing")
+    settings = Settings(database_url=engine.url.render_as_string(hide_password=False))
+    with TestClient(create_app(settings)) as client:
+        hospital = "/api/v1/consumers/1/activation"
+        residential = "/api/v1/consumers/2/activation"
+        assert client.put(hospital).status_code == 200
+        waiting = client.put(residential).json()
+        assert waiting["is_active"]
+        assert waiting["allocation_status"] == "unallocated"
+        assert Decimal(waiting["allocations"][0]["allocated_capacity_mw"]) == 0
+        assert Decimal(client.get("/api/v1/sources").json()[0]["available_capacity_mw"]) == 50
+
+        assert client.delete(hospital).status_code == 200
+        consumers = client.get("/api/v1/consumers").json()
+        served = next(c for c in consumers if c["id"] == 2)
+        assert served["allocation_status"] == "fully_allocated"
+        assert Decimal(served["allocations"][0]["allocated_capacity_mw"]) == 80
 
 
 def test_get_consumers(client: TestClient) -> None:

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,3 +10,4 @@ class Settings(BaseSettings):
         extra="ignore",
     )
     database_url: str
+    allocation_strategy: Literal["partial", "all_or_nothing"] = "partial"

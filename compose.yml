@@ -4,6 +4,7 @@ x-app: &app
     context: .
     dockerfile: Dockerfile
   environment:
+    ALLOCATION_STRATEGY: ${ALLOCATION_STRATEGY:-partial}
     DATABASE_URL: postgresql+psycopg://power_grid:local_dev_password@db:5432/power_grid
 
 services:
