@@ -38,6 +38,8 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 COPY scripts/ ./scripts/
 
+COPY certs/rds-global-bundle.pem /app/certs/rds-global-bundle.pem
+
 USER app
 
 EXPOSE 8000
