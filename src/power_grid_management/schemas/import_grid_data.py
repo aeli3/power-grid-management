@@ -16,13 +16,13 @@ class GridDataInput(BaseModel):
 
 
 class PowerSourceInput(GridDataInput):
-    id: str
+    id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     total_capacity_mw: PositiveCapacityMW = Field(alias="capacity")
 
 
 class PowerRequirementInput(GridDataInput):
-    source_id: str = Field(alias="sourceId")
+    source_id: str = Field(alias="sourceId", min_length=1)
     required_capacity_mw: PositiveCapacityMW = Field(alias="capacity")
 
 

@@ -251,6 +251,21 @@ def test_reject_empty_source_name(
     )
 
 
+@pytest.mark.parametrize("source_id", ["", "   ", "\t\n"])
+def test_reject_blank_source_ids(
+    valid_source: dict[str, object],
+    valid_requirement: dict[str, object],
+    source_id: str,
+) -> None:
+    valid_source["id"] = source_id
+    valid_requirement["sourceId"] = source_id
+
+    assert_validation_error(PowerSourceInput, valid_source, "string_too_short", ("id",))
+    assert_validation_error(
+        PowerRequirementInput, valid_requirement, "string_too_short", ("sourceId",)
+    )
+
+
 # Missing required fields
 
 
