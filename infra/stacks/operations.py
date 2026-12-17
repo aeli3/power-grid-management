@@ -1,4 +1,5 @@
 from aws_cdk import CfnOutput, Stack
+from aws_cdk import aws_iam as iam
 from constructs import Construct
 from settings import EnvironmentConfig
 
@@ -21,9 +22,23 @@ class OperationsStack(Stack):
         task = create_task(self, foundation, config, image_tag)
 
         add_container(
-            self, task, foundation, config, image_tag, command=["alembic", "upgrade", "head"]
+            self,
+            task,
+            foundation,
+            config,
+            image_tag,
+            operations=True,
+            command=["python", "scripts/migrate.py"],
         )
 
-        foundation.import_bucket.grant_read(task.task_role, "seed/*")
+        task.add_to_task_role_policy(
+            iam.PolicyStatement(
+                actions=["s3:GetObject"],
+                resources=[
+                    foundation.import_bucket.arn_for_objects(key)
+                    for key in ("seed/sources.json", "seed/consumers.json")
+                ],
+            )
+        )
 
         CfnOutput(self, "OperationsTaskDefinition", value=task.task_definition_arn)

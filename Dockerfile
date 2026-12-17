@@ -10,6 +10,7 @@ ENV UV_LINK_MODE=copy \
 
 # Install dependencies separately for layer caching
 COPY pyproject.toml uv.lock ./
+COPY infra/pyproject.toml infra/
 
 RUN uv sync --locked --no-dev --no-install-project
 
@@ -38,7 +39,7 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 COPY scripts/ ./scripts/
 
-COPY certs/rds-global-bundle.pem /app/certs/rds-global-bundle.pem
+COPY infra/certs/rds-global-bundle.pem /app/certs/rds-global-bundle.pem
 
 USER app
 

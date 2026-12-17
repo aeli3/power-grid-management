@@ -4,6 +4,7 @@ from constructs import Construct
 from settings import EnvironmentConfig
 
 from stacks.foundation import FoundationStack
+from stacks.security import acknowledge
 
 
 def create_task(
@@ -29,9 +30,11 @@ def add_container(
     foundation: FoundationStack,
     config: EnvironmentConfig,
     image_tag: str,
+    *,
+    operations: bool = False,
     **kwargs,
 ) -> ecs.ContainerDefinition:
-    secret = foundation.database.secret
+    secret = foundation.database.secret if operations else foundation.api_secret
 
     if secret is None:
         raise ValueError("Database secret is required")
@@ -43,7 +46,16 @@ def add_container(
         removal_policy=config.removal_policy,
     )
 
-    return task.add_container(
+    secrets = {
+        "PGUSER": ecs.Secret.from_secrets_manager(secret, "username"),
+        "PGPASSWORD": ecs.Secret.from_secrets_manager(secret, "password"),
+    }
+    if operations:
+        secrets["API_DB_PASSWORD"] = ecs.Secret.from_secrets_manager(
+            foundation.api_secret, "password"
+        )
+
+    container = task.add_container(
         "app",
         container_name="app",
         image=ecs.ContainerImage.from_ecr_repository(foundation.repository, image_tag),
@@ -51,14 +63,20 @@ def add_container(
         environment={
             "DATABASE_URL": "postgresql+psycopg://",
             "PGHOST": foundation.database.db_instance_endpoint_address,
-            "PGPORT": "5432",
+            "PGPORT": foundation.database.db_instance_endpoint_port,
             "PGDATABASE": "power_grid",
             "PGSSLMODE": "verify-full",
             "PGSSLROOTCERT": "/app/certs/rds-global-bundle.pem",
         },
-        secrets={
-            "PGUSER": ecs.Secret.from_secrets_manager(secret, "username"),
-            "PGPASSWORD": ecs.Secret.from_secrets_manager(secret, "password"),
-        },
+        secrets=secrets,
         **kwargs,
     )
+    acknowledge(
+        task, "ECS2", "Only connection metadata is plaintext. Secrets Manager supplies credentials."
+    )
+    acknowledge(
+        task.execution_role.node.find_child("DefaultPolicy"),
+        "IAM5[Resource::*]",
+        "ECR GetAuthorizationToken requires a wildcard resource. Pulls stay repo scoped.",
+    )
+    return container

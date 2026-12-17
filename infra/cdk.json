@@ -3,6 +3,7 @@
     "context": {
         "environment": "test",
         "imageTag": "synth-only",
-        "nag": "false"
+        "nag": "false",
+        "@aws-cdk/core:defaultCrossStackReferences": "strong"
     }
 }

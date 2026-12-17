@@ -19,6 +19,8 @@ htmlcov/
 
 tests/
 infra/
+!infra/pyproject.toml
+!infra/certs/rds-global-bundle.pem
 data/
 
 .idea/

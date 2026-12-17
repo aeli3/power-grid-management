@@ -2,10 +2,14 @@ from aws_cdk import CfnOutput, Duration, Stack
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_ecr as ecr
 from aws_cdk import aws_ecs as ecs
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_rds as rds
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 from settings import EnvironmentConfig
+
+from stacks.security import acknowledge
 
 
 class FoundationStack(Stack):
@@ -36,6 +40,21 @@ class FoundationStack(Stack):
                     cidr_mask=24,
                 ),
             ],
+        )
+
+        production = config.name == "prod"
+        flow_logs = logs.LogGroup(
+            self,
+            "VpcFlowLogs",
+            retention=logs.RetentionDays.ONE_WEEK,
+            removal_policy=config.removal_policy,
+        )
+        self.vpc.add_flow_log(
+            "FlowLog",
+            destination=ec2.FlowLogDestination.to_cloud_watch_logs(flow_logs),
+            traffic_type=ec2.FlowLogTrafficType.ALL
+            if production
+            else ec2.FlowLogTrafficType.REJECT,
         )
 
         self.api_security_group = ec2.SecurityGroup(self, "ApiSecurityGroup", vpc=self.vpc)
@@ -73,13 +92,43 @@ class FoundationStack(Stack):
             allocated_storage=20,
             storage_encrypted=True,
             publicly_accessible=False,
-            multi_az=True,
+            multi_az=config.multi_az,
             backup_retention=Duration.days(config.backup_days),
             deletion_protection=config.deletion_protection,
             removal_policy=config.removal_policy,
             delete_automated_backups=config.name == "test",
             auto_minor_version_upgrade=True,
         )
+
+        self.api_secret = secretsmanager.Secret(
+            self,
+            "ApiCredentials",
+            generate_secret_string=secretsmanager.SecretStringGenerator(
+                secret_string_template='{"username":"grid_app"}',
+                generate_string_key="password",
+                password_length=40,
+                exclude_punctuation=True,
+            ),
+            removal_policy=config.removal_policy,
+        )
+        for secret in (self.database.node.find_child("Secret"), self.api_secret):
+            acknowledge(
+                secret,
+                "SMG4",
+                "Rotation deferred until ECS tasks refresh credentials or redeploy on rotation.",
+            )
+        acknowledge(
+            self.database,
+            "RDS11",
+            "PostgreSQL is isolated and only accepts connections from API and operations groups.",
+        )
+        if not production:
+            acknowledge(
+                self.database,
+                "RDS3",
+                "Single-AZ reduces disposable test costs. Production uses Multi-AZ.",
+            )
+            acknowledge(self.database, "RDS10", "Disposable test database supports teardown.")
 
         self.repository = ecr.Repository(
             self,
@@ -97,7 +146,15 @@ class FoundationStack(Stack):
             "Cluster",
             vpc=self.vpc,
             cluster_name=f"power-grid-{config.name}",
+            container_insights_v2=ecs.ContainerInsights.ENABLED
+            if production
+            else ecs.ContainerInsights.DISABLED,
         )
+
+        if not production:
+            acknowledge(
+                self.cluster, "ECS4", "Test keeps application logs without paid Container Insights."
+            )
 
         self.import_bucket = s3.Bucket(
             self,
@@ -107,6 +164,12 @@ class FoundationStack(Stack):
             enforce_ssl=True,
             versioned=config.name == "prod",
             removal_policy=config.removal_policy,
+        )
+
+        acknowledge(
+            self.import_bucket,
+            "S1",
+            "Private bucket for non-sensitive seed files only. Reassess before expanding use.",
         )
 
         CfnOutput(

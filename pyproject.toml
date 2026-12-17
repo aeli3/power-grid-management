@@ -57,7 +57,8 @@ strict = true
 files = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "infra/tests"]
+pythonpath = ["infra"]
 addopts = "-ra --strict-markers"
 markers = [
     "integration: tests requiring external services",
