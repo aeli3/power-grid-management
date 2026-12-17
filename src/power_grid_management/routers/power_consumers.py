@@ -4,7 +4,7 @@ from fastapi import APIRouter, Path
 
 from power_grid_management.dependencies import GridServiceDep
 from power_grid_management.schemas.power_consumer import ConsumerResponse
-from power_grid_management.services.grid_types import ConsumerState
+from power_grid_management.services.grid.types import ConsumerState
 
 router = APIRouter(
     prefix="/consumers",

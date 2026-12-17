@@ -10,7 +10,7 @@ from power_grid_management.config import Settings
 from power_grid_management.main import create_app
 from power_grid_management.repositories.power_sources import lock_sources
 from power_grid_management.schemas.power_consumer import ConsumerResponse
-from power_grid_management.services.grid import GridService
+from power_grid_management.services.grid.service import GridService
 
 pytestmark = pytest.mark.integration
 

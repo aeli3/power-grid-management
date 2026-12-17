@@ -11,8 +11,8 @@ from power_grid_management.repositories.power_sources import (
 )
 from power_grid_management.services.capacity_allocation.strategy import AllocationStrategy
 from power_grid_management.services.capacity_allocation.types import ConsumerDemand
-from power_grid_management.services.exceptions import ConsumerNotFoundError
-from power_grid_management.services.grid_types import AllocationState, ConsumerState, SourceState
+from power_grid_management.services.grid.exceptions import ConsumerNotFoundError
+from power_grid_management.services.grid.types import AllocationState, ConsumerState, SourceState
 
 
 class GridService:

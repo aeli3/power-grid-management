@@ -15,8 +15,8 @@ from power_grid_management.services.capacity_allocation import (
     PartialAllocationStrategy,
 )
 from power_grid_management.services.capacity_allocation.types import AllocationStatus
-from power_grid_management.services.exceptions import ConsumerNotFoundError
-from power_grid_management.services.grid import GridService
+from power_grid_management.services.grid.exceptions import ConsumerNotFoundError
+from power_grid_management.services.grid.service import GridService
 
 pytestmark = pytest.mark.integration
 

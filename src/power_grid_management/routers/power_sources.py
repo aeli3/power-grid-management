@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from power_grid_management.dependencies import GridServiceDep
 from power_grid_management.schemas.power_source import SourceResponse
-from power_grid_management.services.grid_types import SourceState
+from power_grid_management.services.grid.types import SourceState
 
 router = APIRouter(
     prefix="/sources",

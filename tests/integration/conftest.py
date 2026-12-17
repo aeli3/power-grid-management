@@ -12,7 +12,7 @@ from testcontainers.community.postgres import PostgresContainer
 from power_grid_management.database import make_engine, make_session_factory
 from power_grid_management.models import PowerAllocation, PowerConsumer, PowerSource
 from power_grid_management.services.capacity_allocation import PartialAllocationStrategy
-from power_grid_management.services.grid import GridService
+from power_grid_management.services.grid.service import GridService
 
 
 @pytest.fixture(scope="module")

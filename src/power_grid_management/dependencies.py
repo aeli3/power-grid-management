@@ -3,7 +3,7 @@ from typing import Annotated, cast
 from fastapi import Depends, Request
 from sqlalchemy.engine import Engine
 
-from power_grid_management.services.grid import GridService
+from power_grid_management.services.grid.service import GridService
 
 
 def get_grid_service(request: Request) -> GridService:
