@@ -1,5 +1,7 @@
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from decimal import Decimal
+from functools import partial
 
 import pytest
 from alembic import command
@@ -11,7 +13,10 @@ from testcontainers.community.postgres import PostgresContainer
 
 from power_grid_management.database import make_engine, make_session_factory
 from power_grid_management.models import PowerAllocation, PowerConsumer, PowerSource
-from power_grid_management.services.capacity_allocation import PartialAllocationStrategy
+from power_grid_management.services.capacity_allocation import (
+    AllocationStrategy,
+    PartialAllocationStrategy,
+)
 from power_grid_management.services.grid.service import GridService
 
 
@@ -46,6 +51,18 @@ def session(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def grid_service(engine: Engine) -> Iterator[GridService]:
+    with _seeded_grid(engine, PartialAllocationStrategy()) as service:
+        yield service
+
+
+@pytest.fixture(scope="module")
+def grid_factory(engine: Engine):
+    """Create a fresh grid for each generated example within a pytest invocation."""
+    return partial(_seeded_grid, engine)
+
+
+@contextmanager
+def _seeded_grid(engine: Engine, strategy: AllocationStrategy) -> Generator[GridService]:
     session_factory = make_session_factory(engine)
 
     with session_factory.begin() as session:
@@ -77,10 +94,7 @@ def grid_service(engine: Engine) -> Iterator[GridService]:
             )
 
     try:
-        yield GridService(
-            session_factory,
-            PartialAllocationStrategy(),
-        )
+        yield GridService(session_factory, strategy)
     finally:
         with session_factory.begin() as session:
             session.execute(delete(PowerAllocation))

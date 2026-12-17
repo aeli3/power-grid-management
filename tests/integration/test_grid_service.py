@@ -4,6 +4,8 @@ from threading import Barrier
 from unittest.mock import Mock
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -202,3 +204,37 @@ def test_released_capacity_is_redistributed_per_source(
         ("2", Decimal(40)),
     ]
     assert all(source.available_capacity_mw == 0 for source in grid_service.get_sources())
+
+
+# Each sequence starts from the same seeded grid, including during shrinking.
+@settings(max_examples=15, deadline=None)
+@given(actions=st.lists(st.tuples(st.integers(1, 4), st.booleans()), min_size=1, max_size=10))
+def test_grid_lifecycle_properties(grid_factory, strategy, actions: list[tuple[int, bool]]) -> None:
+    with grid_factory(strategy) as service:
+        active = set()
+        previous = allocated_mw(service)
+        for consumer_id, activate in actions:
+            repeated = (consumer_id in active) == activate
+            if activate:
+                service.activate_consumer(consumer_id)
+                active.add(consumer_id)
+            else:
+                service.deactivate_consumer(consumer_id)
+                active.discard(consumer_id)
+
+            consumers = service.get_consumers()
+            assert {c.id for c in consumers if c.is_active} == active
+            current = {c.id: c.allocations[0].allocated_capacity_mw for c in consumers}
+            if repeated:
+                assert current == previous
+            for consumer in consumers:
+                amount = current[consumer.id]
+                assert 0 <= amount <= consumer.allocations[0].required_capacity_mw
+                if consumer.is_active:
+                    assert amount >= previous[consumer.id]
+                else:
+                    assert amount == 0
+            (source,) = service.get_sources()
+            assert source.available_capacity_mw >= 0
+            assert sum(current.values()) + source.available_capacity_mw == source.total_capacity_mw
+            previous = current
