@@ -1,0 +1,32 @@
+name: Infrastructure checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: infra/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv run --locked --all-packages pytest infra/tests tests/integration/test_aws_stacks.py
+      - name: Install CDK CLI
+        working-directory: infra
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Run cdk-nag and lint CloudFormation templates
+        working-directory: infra
+        run: |
+          for stage in test prod; do
+            pnpm exec cdk synth --no-lookups -c nag=true -c environment="$stage" --output "cdk.out/$stage"
+            uv run --locked cfn-lint -r eu-central-1 -t "cdk.out/$stage"/*.template.json
+          done
