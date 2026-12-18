@@ -59,7 +59,7 @@ strict = true
 files = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "infra/tests", "tui/tests"]
+testpaths = ["tests", "tui/tests"]
 pythonpath = ["infra"]
 addopts = "-ra --strict-markers"
 markers = [

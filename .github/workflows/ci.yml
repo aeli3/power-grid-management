@@ -39,8 +39,7 @@ jobs:
 
       - name: Unit and integration tests with backend coverage
         run: |
-          uv run --locked --all-packages pytest tests/unit tests/integration tui/tests \
-            --ignore=tests/integration/test_aws_stacks.py \
+          uv run --locked --all-packages pytest tests tui/tests \
             --cov=power_grid_management \
             --cov-report=term-missing \
             --cov-precision=2 \

@@ -10,7 +10,7 @@ class EnvironmentConfig:
     cpu: int
     memory: int
     nat_gateways: int
-    database_size: int
+    database_size: str
     multi_az: bool
     backup_days: int
     deletion_protection: bool

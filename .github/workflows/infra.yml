@@ -19,7 +19,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      - run: uv run --locked --all-packages pytest infra/tests tests/integration/test_aws_stacks.py
+      - run: uv run --locked --all-packages pytest infra/tests
       - name: Install CDK CLI
         working-directory: infra
         run: pnpm install --frozen-lockfile --ignore-scripts
