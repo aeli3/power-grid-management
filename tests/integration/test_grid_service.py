@@ -14,9 +14,9 @@ from power_grid_management.database import make_session_factory
 from power_grid_management.models import PowerAllocation, PowerSource
 from power_grid_management.repositories.power_sources import lock_sources
 from power_grid_management.services.capacity_allocation import (
+    AllocationStatus,
     PartialAllocationStrategy,
 )
-from power_grid_management.services.capacity_allocation.types import AllocationStatus
 from power_grid_management.services.grid.exceptions import ConsumerNotFoundError
 from power_grid_management.services.grid.service import GridService
 

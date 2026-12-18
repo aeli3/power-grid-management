@@ -24,7 +24,7 @@ The demo moves through all four tabs, activates consumers, filters unmet demand 
 
 | Key | Tab | What you can do |
 | --- | --- | --- |
-| **1** | Sources | Check each source's total, allocated and available capacity in Mw. |
+| **1** | Sources | Check each source's total, allocated and available capacity in MW. |
 | **2** | Consumers | Activate or deactivate consumers individually or all at once. |
 | **3** | Allocations | View requested and allocated power by source. Press **U** to show unmet demand. |
 | **4** | Compare | Preview partial and all-or-nothing allocation side by side without changing the live grid. |

@@ -7,6 +7,20 @@ from power_grid_management.schemas.import_grid_data import PowerConsumersInput, 
 from power_grid_management.services.import_grid_data import import_grid_data
 
 
+def import_grid_files(sources_path: Path, consumers_path: Path) -> None:
+    sources = PowerSourcesInput.model_validate_json(sources_path.read_text(encoding="utf-8"))
+    consumers = PowerConsumersInput.model_validate_json(consumers_path.read_text(encoding="utf-8"))
+
+    engine = make_engine(Settings().database_url)
+    session_factory = make_session_factory(engine)
+
+    try:
+        with session_factory.begin() as session:
+            import_grid_data(session, sources, consumers)
+    finally:
+        engine.dispose()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Import power grid data")
 
@@ -23,18 +37,7 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    sources = PowerSourcesInput.model_validate_json(args.sources.read_text(encoding="utf-8"))
-
-    consumers = PowerConsumersInput.model_validate_json(args.consumers.read_text(encoding="utf-8"))
-
-    engine = make_engine(Settings().database_url)
-    session_factory = make_session_factory(engine)
-
-    try:
-        with session_factory.begin() as session:
-            import_grid_data(session, sources, consumers)
-    finally:
-        engine.dispose()
+    import_grid_files(args.sources, args.consumers)
 
     print("Power grid imported successfully")
 

@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from .types import AllocationResult, CapacityBySourceMW, ConsumerDemand
+from .types import AllocationResult, CapacityBySourceMW, ConsumerDemand, in_priority_order
 
 
 class PartialAllocationStrategy:
@@ -22,13 +22,11 @@ class PartialAllocationStrategy:
         """Return additional MW per consumer and source without modifying the inputs."""
         remaining = dict(available_capacity)
         result: AllocationResult = {}
-        ordered_consumers = sorted(consumers, key=lambda c: (c.priority, c.consumer_id))
 
-        for consumer in ordered_consumers:
+        for consumer in in_priority_order(consumers):
             allocation: dict[str, Decimal] = {}
 
-            for source_id, required in consumer.requirements.items():
-                outstanding = required - consumer.allocations.get(source_id, Decimal(0))
+            for source_id, outstanding in consumer.outstanding_demand.items():
                 amount = min(outstanding, remaining[source_id])
                 if amount > 0:
                     allocation[source_id] = amount

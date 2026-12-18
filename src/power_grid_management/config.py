@@ -1,6 +1,6 @@
-from typing import Literal
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from power_grid_management.services.capacity_allocation import AllocationStrategyName
 
 
 class Settings(BaseSettings):
@@ -10,4 +10,4 @@ class Settings(BaseSettings):
         extra="ignore",
     )
     database_url: str
-    allocation_strategy: Literal["partial", "all_or_nothing"] = "partial"
+    allocation_strategy: AllocationStrategyName = "partial"

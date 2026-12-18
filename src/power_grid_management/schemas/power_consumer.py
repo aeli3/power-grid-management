@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
-from power_grid_management.services.capacity_allocation.types import AllocationStatus
+from power_grid_management.services.capacity_allocation import AllocationStatus
 
 
 class AllocationResponse(BaseModel):

@@ -1,14 +1,13 @@
 import argparse
-import subprocess
-import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import boto3
+from import_grid_data import import_grid_files
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Import power grid data from the S3 seed bucket")
     parser.add_argument("--bucket", required=True)
     args = parser.parse_args()
 
@@ -19,20 +18,11 @@ def main() -> None:
         consumers = Path(directory) / "consumers.json"
 
         s3.download_file(args.bucket, "seed/sources.json", str(sources))
-
         s3.download_file(args.bucket, "seed/consumers.json", str(consumers))
 
-        subprocess.run(
-            [
-                sys.executable,
-                "scripts/import_grid.py",
-                "--sources",
-                str(sources),
-                "--consumers",
-                str(consumers),
-            ],
-            check=True,
-        )
+        import_grid_files(sources, consumers)
+
+    print("Power grid imported successfully")
 
 
 if __name__ == "__main__":

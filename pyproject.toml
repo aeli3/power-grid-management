@@ -9,7 +9,6 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
-    "boto3>=1.45.2",
     "fastapi>=0.168.1",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
@@ -18,14 +17,15 @@ dependencies = [
     "uvicorn[standard]>=0.57.0",
 ]
 
-[project.scripts]
-power-grid-management = "power_grid_management:main"
-
 [build-system]
 requires = ["uv_build>=0.8.23,<0.9.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+# Seed import from S3 (scripts/import_s3.py), installed in the image for ECS operations tasks.
+aws = [
+    "boto3>=1.45.2",
+]
 dev = [
     "grid-console",
     "httpx>=0.29.0",
@@ -72,6 +72,9 @@ branch = true
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.uv]
+default-groups = ["aws", "dev"]
 
 [tool.uv.sources]
 grid-console = { workspace = true }

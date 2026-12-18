@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from power_grid_management.services.capacity_allocation.types import AllocationStatus
+from power_grid_management.services.capacity_allocation import AllocationStatus
 
 
 @dataclass(frozen=True)

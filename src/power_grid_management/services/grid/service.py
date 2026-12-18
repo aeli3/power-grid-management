@@ -11,12 +11,11 @@ from power_grid_management.repositories.power_sources import (
     lock_sources,
 )
 from power_grid_management.services.capacity_allocation import (
+    ALLOCATION_STRATEGIES,
     AllocationResult,
-    AllOrNothingAllocationStrategy,
-    PartialAllocationStrategy,
+    AllocationStrategy,
+    ConsumerDemand,
 )
-from power_grid_management.services.capacity_allocation.strategy import AllocationStrategy
-from power_grid_management.services.capacity_allocation.types import ConsumerDemand
 from power_grid_management.services.grid.exceptions import ConsumerNotFoundError
 from power_grid_management.services.grid.types import AllocationState, ConsumerState, SourceState
 
@@ -30,6 +29,24 @@ class GridService:
         self._session_factory = session_factory
         self._allocation_strategy = allocation_strategy
 
+    def get_consumers(self) -> list[ConsumerState]:
+        with self._session_factory() as session:
+            return [self._to_consumer_state(consumer) for consumer in get_consumers(session)]
+
+    def get_sources(self) -> list[SourceState]:
+        with self._session_factory() as session:
+            available_capacity = get_available_capacity(session)
+
+            return [
+                SourceState(
+                    id=source.id,
+                    name=source.name,
+                    total_capacity_mw=source.total_capacity_mw,
+                    available_capacity_mw=available_capacity[source.id],
+                )
+                for source in get_sources(session)
+            ]
+
     def activate_consumer(self, consumer_id: int) -> ConsumerState:
         with self._session_factory.begin() as session:
             lock_sources(session)
@@ -38,7 +55,7 @@ class GridService:
 
             if not consumer.is_active:
                 consumer.is_active = True
-                self._redistribute_capacity(session)
+                self._allocate_available_capacity(session)
 
             return self._to_consumer_state(consumer)
 
@@ -49,8 +66,8 @@ class GridService:
             consumer = self._get_consumer_or_raise(session, consumer_id)
 
             if consumer.is_active:
-                self._deactivate_consumer(consumer)
-                self._redistribute_capacity(session)
+                self._release_allocations(consumer)
+                self._allocate_available_capacity(session)
 
             return self._to_consumer_state(consumer)
 
@@ -63,7 +80,7 @@ class GridService:
             for consumer in consumers:
                 consumer.is_active = True
 
-            self._redistribute_capacity(session)
+            self._allocate_available_capacity(session)
             return [self._to_consumer_state(consumer) for consumer in consumers]
 
     def deactivate_all_consumers(self) -> list[ConsumerState]:
@@ -72,8 +89,9 @@ class GridService:
             consumers = get_consumers(session)
 
             for consumer in consumers:
-                self._deactivate_consumer(consumer)
+                self._release_allocations(consumer)
 
+            # No consumer is left active, so there is nobody to allocate released capacity to.
             return [self._to_consumer_state(consumer) for consumer in consumers]
 
     def compare_strategies(self) -> dict[str, AllocationResult]:
@@ -85,17 +103,13 @@ class GridService:
                 for consumer in get_consumers(session, active_only=True)
             ]
         return {
-            "partial": PartialAllocationStrategy().allocate(demands, capacity),
-            "all_or_nothing": AllOrNothingAllocationStrategy().allocate(demands, capacity),
+            name: create_strategy().allocate(demands, capacity)
+            for name, create_strategy in ALLOCATION_STRATEGIES.items()
         }
 
-    @staticmethod
-    def _deactivate_consumer(consumer: PowerConsumer) -> None:
-        consumer.is_active = False
-        for allocation in consumer.allocations:
-            allocation.allocated_capacity_mw = Decimal(0)
-
-    def _redistribute_capacity(self, session: Session) -> None:
+    def _allocate_available_capacity(self, session: Session) -> None:
+        """Top up active consumers from free capacity; existing allocations are never revoked."""
+        # Write pending activation and release changes so the capacity query below sees them.
         session.flush()
 
         available_capacity = get_available_capacity(session)
@@ -116,23 +130,11 @@ class GridService:
 
         session.flush()
 
-    def get_consumers(self) -> list[ConsumerState]:
-        with self._session_factory() as session:
-            return [self._to_consumer_state(consumer) for consumer in get_consumers(session)]
-
-    def get_sources(self) -> list[SourceState]:
-        with self._session_factory() as session:
-            available_capacity = get_available_capacity(session)
-
-            return [
-                SourceState(
-                    id=source.id,
-                    name=source.name,
-                    total_capacity_mw=source.total_capacity_mw,
-                    available_capacity_mw=available_capacity[source.id],
-                )
-                for source in get_sources(session)
-            ]
+    @staticmethod
+    def _release_allocations(consumer: PowerConsumer) -> None:
+        consumer.is_active = False
+        for allocation in consumer.allocations:
+            allocation.allocated_capacity_mw = Decimal(0)
 
     @staticmethod
     def _get_consumer_or_raise(session: Session, consumer_id: int) -> PowerConsumer:

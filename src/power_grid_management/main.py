@@ -8,10 +8,7 @@ from power_grid_management.config import Settings
 from power_grid_management.database import make_engine, make_session_factory
 from power_grid_management.exception_handlers import register_exception_handlers
 from power_grid_management.routers import grid, health, power_consumers, power_sources
-from power_grid_management.services.capacity_allocation import (
-    AllOrNothingAllocationStrategy,
-    PartialAllocationStrategy,
-)
+from power_grid_management.services.capacity_allocation import ALLOCATION_STRATEGIES
 from power_grid_management.services.grid.service import GridService
 
 
@@ -24,11 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session_factory = make_session_factory(engine)
 
         app.state.engine = engine
-        strategy = (
-            AllOrNothingAllocationStrategy()
-            if app_settings.allocation_strategy == "all_or_nothing"
-            else PartialAllocationStrategy()
-        )
+        strategy = ALLOCATION_STRATEGIES[app_settings.allocation_strategy]()
         app.state.grid_service = GridService(session_factory, strategy)
 
         try:

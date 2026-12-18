@@ -14,13 +14,13 @@ COPY pyproject.toml uv.lock ./
 COPY infra/pyproject.toml infra/
 COPY tui/pyproject.toml tui/
 
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --group aws --no-install-project
 
 # Install the application
 COPY README.md ./
 COPY src/ ./src/
 
-RUN uv sync --locked --no-dev --no-editable
+RUN uv sync --locked --no-dev --group aws --no-editable
 
 
 # Runtime stage
