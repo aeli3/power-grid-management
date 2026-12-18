@@ -37,16 +37,14 @@ jobs:
       - name: Type checking
         run: uv run --locked --all-packages mypy
 
-      - name: Unit tests
+      - name: Unit and integration tests with backend coverage
         run: |
-          uv run --locked --all-packages pytest tests/unit tui/tests \
+          uv run --locked --all-packages pytest tests/unit tests/integration tui/tests \
+            --ignore=tests/integration/test_aws_stacks.py \
             --cov=power_grid_management \
-            --cov-report=term-missing
-
-      - name: Integration tests
-        run: |
-          uv run --locked --all-packages pytest tests/integration \
-            --ignore=tests/integration/test_aws_stacks.py
+            --cov-report=term-missing \
+            --cov-precision=2 \
+            --cov-fail-under=90
 
       - name: Build Docker image
         run: docker build -t power-grid-management:ci .
