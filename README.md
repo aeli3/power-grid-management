@@ -1,25 +1,44 @@
-## Run with Docker Compose
+# Power Grid Management
 
-From the repository root, build and start the API and PostgreSQL. Compose runs migrations before starting the API.
+A tool that uses different allocation strategies to distribute available power from multiple sources among consumers. Built for the Alliander technical assessment.
 
-```powershell
-docker compose up -d --build api
+## Quick start
+
+From the repository root, start the API and import the [sample grid](data/) with Docker Compose.
+
+```sh
+docker compose up --build -d && docker compose run --rm import
 ```
 
-On an empty database, load `data/sources.json` and `data/consumers.json` once.
+**Import once per empty database.** On subsequent runs, use `docker compose up -d`. Open [Swagger UI](http://localhost:8000/docs) or launch the terminal console with [uv](https://docs.astral.sh/uv/).
 
-```powershell
-docker compose run --rm import
+```sh
+uv run grid-console
 ```
 
-The importer rejects a grid that already contains data. The `--rm` option removes the temporary import container after it exits. PostgreSQL stores the grid in a named volume that survives restarts and `docker compose down`. Running `docker compose down -v` deletes that volume.
+## Explore the terminal console
 
-Open [Swagger UI](http://localhost:8000/docs) to explore the API. The root URL redirects there.
+The demo moves through all four tabs, activates consumers, filters unmet demand and compares allocation strategies. Use the number keys to follow along.
 
-## Import custom files without Docker
+![Terminal demo of the Sources, Consumers, Allocations and Compare tabs](docs/grid-console.gif)
 
-Set `DATABASE_URL` in the environment or `.env` and run against an empty, migrated database.
+| Key | Tab | What you can do |
+| --- | --- | --- |
+| **1** | Sources | Check each source's total, allocated and available capacity in Mw. |
+| **2** | Consumers | Activate or deactivate consumers individually or all at once. |
+| **3** | Allocations | View requested and allocated power by source. Press **U** to show unmet demand. |
+| **4** | Compare | Preview partial and all-or-nothing allocation side by side without changing the live grid. |
 
-```powershell
-uv run python scripts/import_grid_data.py --sources custom_sources.json --consumers custom_consumers.json
+Press **?** for help or **Q** to quit. `docker compose down` stops the services and preserves the data.
+
+## Development
+
+Run the full test suite with uv and Docker. Integration tests use disposable PostgreSQL containers.
+
+```sh
+uv run --locked --all-packages pytest
 ```
+
+- [Project overview](PROJECT_OVERVIEW.md) covers allocation rules, trade-offs, API routes and future work.
+- [Configuration](.env.example) includes `GRID_API_URL` and `ALLOCATION_STRATEGY`. To switch policies, set `ALLOCATION_STRATEGY=all_or_nothing` in `.env` and run `docker compose up -d api`. Existing reservations persist.
+- [Application CI](.github/workflows/ci.yml) enforces 90% backend coverage. [Infrastructure CI](.github/workflows/infra.yml) checks both AWS environments. Deployment is disabled.
