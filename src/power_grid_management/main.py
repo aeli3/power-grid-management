@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from power_grid_management.config import Settings
 from power_grid_management.database import make_engine, make_session_factory
 from power_grid_management.exception_handlers import register_exception_handlers
-from power_grid_management.routers import health, power_consumers, power_sources
+from power_grid_management.routers import grid, health, power_consumers, power_sources
 from power_grid_management.services.capacity_allocation import (
     AllOrNothingAllocationStrategy,
     PartialAllocationStrategy,
@@ -44,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     register_exception_handlers(app)
+    app.include_router(grid.router, prefix="/api/v1")
     app.include_router(power_consumers.router, prefix="/api/v1")
     app.include_router(power_sources.router, prefix="/api/v1")
     app.include_router(health.router)

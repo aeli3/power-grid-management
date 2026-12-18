@@ -195,3 +195,37 @@ def test_root_redirects_to_swagger(client: TestClient) -> None:
     assert response.headers["location"] == "/docs"
     assert client.get("/docs").status_code == 200
     assert "/" not in client.get("/openapi.json").json()["paths"]
+
+
+def test_bulk_activation_respects_priority_and_reset_is_idempotent(client: TestClient) -> None:
+    url = "/api/v1/consumers/all/activation"
+    consumers = client.put(url).json()
+    assert all(c["is_active"] for c in consumers)
+    assert {c["id"]: Decimal(c["allocations"][0]["allocated_capacity_mw"]) for c in consumers} == {
+        1: 100,
+        2: 50,
+        3: 0,
+        4: 0,
+    }
+    assert client.put(url).json() == consumers
+    reset = client.delete(url).json()
+    assert all(not c["is_active"] and c["allocation_status"] == "unallocated" for c in reset)
+    assert client.delete(url).json() == reset
+    assert Decimal(client.get("/api/v1/sources").json()[0]["available_capacity_mw"]) == 150
+
+
+def test_comparison_ignores_and_preserves_reservations(client: TestClient) -> None:
+    url = "/api/v1/grid/strategy-comparison"
+    assert client.get(url).json() == {"partial": {}, "all_or_nothing": {}}
+    client.put("/api/v1/consumers/2/activation")
+    client.put("/api/v1/consumers/1/activation")
+    before = client.get("/api/v1/consumers").json()
+    preview = client.get(url).json()
+    assert preview["partial"].keys() == preview["all_or_nothing"].keys() == {"1", "2"}
+    assert Decimal(preview["partial"]["2"]["1"]) == 50
+    assert preview["all_or_nothing"]["2"] == {}
+    assert client.get("/api/v1/consumers").json() == before
+    client.delete("/api/v1/consumers/1/activation")
+    assert Decimal(client.get(url).json()["all_or_nothing"]["2"]["1"]) == 80
+    activated = client.put("/api/v1/consumers/all/activation").json()
+    assert next(c for c in activated if c["id"] == 2) == next(c for c in before if c["id"] == 2)

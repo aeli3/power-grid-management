@@ -10,7 +10,9 @@ ENV UV_LINK_MODE=copy \
 
 # Install dependencies separately for layer caching
 COPY pyproject.toml uv.lock ./
+# uv validates all workspace manifests, even when --no-dev skips the console.
 COPY infra/pyproject.toml infra/
+COPY tui/pyproject.toml tui/
 
 RUN uv sync --locked --no-dev --no-install-project
 

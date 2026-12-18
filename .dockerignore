@@ -21,6 +21,8 @@ tests/
 infra/
 !infra/pyproject.toml
 !infra/certs/rds-global-bundle.pem
+tui/
+!tui/pyproject.toml
 data/
 
 .idea/

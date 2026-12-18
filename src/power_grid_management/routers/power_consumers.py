@@ -19,6 +19,16 @@ def get_consumers(service: GridServiceDep) -> list[ConsumerState]:
     return service.get_consumers()
 
 
+@router.put("/all/activation", response_model=list[ConsumerResponse])
+def activate_all_consumers(service: GridServiceDep) -> list[ConsumerState]:
+    return service.activate_all_consumers()
+
+
+@router.delete("/all/activation", response_model=list[ConsumerResponse])
+def deactivate_all_consumers(service: GridServiceDep) -> list[ConsumerState]:
+    return service.deactivate_all_consumers()
+
+
 @router.put(
     "/{consumer_id}/activation",
     response_model=ConsumerResponse,

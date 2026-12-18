@@ -1,3 +1,4 @@
+from dataclasses import replace
 from decimal import Decimal
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -8,6 +9,11 @@ from power_grid_management.repositories.power_sources import (
     get_available_capacity,
     get_sources,
     lock_sources,
+)
+from power_grid_management.services.capacity_allocation import (
+    AllocationResult,
+    AllOrNothingAllocationStrategy,
+    PartialAllocationStrategy,
 )
 from power_grid_management.services.capacity_allocation.strategy import AllocationStrategy
 from power_grid_management.services.capacity_allocation.types import ConsumerDemand
@@ -32,7 +38,7 @@ class GridService:
 
             if not consumer.is_active:
                 consumer.is_active = True
-                self.redistribute_capacity(session)
+                self._redistribute_capacity(session)
 
             return self._to_consumer_state(consumer)
 
@@ -43,16 +49,53 @@ class GridService:
             consumer = self._get_consumer_or_raise(session, consumer_id)
 
             if consumer.is_active:
-                consumer.is_active = False
-
-                for allocation in consumer.allocations:
-                    allocation.allocated_capacity_mw = Decimal(0)
-
-                self.redistribute_capacity(session)
+                self._deactivate_consumer(consumer)
+                self._redistribute_capacity(session)
 
             return self._to_consumer_state(consumer)
 
-    def redistribute_capacity(self, session: Session) -> None:
+    def activate_all_consumers(self) -> list[ConsumerState]:
+        """Make everyone eligible before allocating available capacity in priority order."""
+        with self._session_factory.begin() as session:
+            lock_sources(session)
+            consumers = get_consumers(session)
+
+            for consumer in consumers:
+                consumer.is_active = True
+
+            self._redistribute_capacity(session)
+            return [self._to_consumer_state(consumer) for consumer in consumers]
+
+    def deactivate_all_consumers(self) -> list[ConsumerState]:
+        with self._session_factory.begin() as session:
+            lock_sources(session)
+            consumers = get_consumers(session)
+
+            for consumer in consumers:
+                self._deactivate_consumer(consumer)
+
+            return [self._to_consumer_state(consumer) for consumer in consumers]
+
+    def compare_strategies(self) -> dict[str, AllocationResult]:
+        """Redistribute total capacity among active consumers without changing reservations."""
+        with self._session_factory() as session:
+            capacity = {source.id: source.total_capacity_mw for source in get_sources(session)}
+            demands = [
+                replace(self._to_consumer_demand(consumer), allocations={})
+                for consumer in get_consumers(session, active_only=True)
+            ]
+        return {
+            "partial": PartialAllocationStrategy().allocate(demands, capacity),
+            "all_or_nothing": AllOrNothingAllocationStrategy().allocate(demands, capacity),
+        }
+
+    @staticmethod
+    def _deactivate_consumer(consumer: PowerConsumer) -> None:
+        consumer.is_active = False
+        for allocation in consumer.allocations:
+            allocation.allocated_capacity_mw = Decimal(0)
+
+    def _redistribute_capacity(self, session: Session) -> None:
         session.flush()
 
         available_capacity = get_available_capacity(session)

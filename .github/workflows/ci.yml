@@ -39,7 +39,7 @@ jobs:
 
       - name: Unit tests
         run: |
-          uv run --locked --all-packages pytest tests/unit \
+          uv run --locked --all-packages pytest tests/unit tui/tests \
             --cov=power_grid_management \
             --cov-report=term-missing
 

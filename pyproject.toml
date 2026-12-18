@@ -27,6 +27,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "grid-console",
     "httpx>=0.29.0",
     "hypothesis>=6.177.1",
     "mypy>=2.4.1",
@@ -58,7 +59,7 @@ strict = true
 files = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "infra/tests"]
+testpaths = ["tests", "infra/tests", "tui/tests"]
 pythonpath = ["infra"]
 addopts = "-ra --strict-markers"
 markers = [
@@ -72,7 +73,11 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 
+[tool.uv.sources]
+grid-console = { workspace = true }
+
 [tool.uv.workspace]
 members = [
     "infra",
+    "tui",
 ]
